@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tournament Bracket · Family Feud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Source+Sans+3:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#071422;--panel:#10243f;--gold:#f0c43a;--cream:#f4efe4;--blue:#9ec4ff;--copper:#b9825c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--navy);color:var(--cream);font-family:"Source Sans 3","Segoe UI",sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(240,196,58,.35);background:#071422}
+.brand{font-family:Anton,Impact,sans-serif;letter-spacing:.14em;color:var(--gold);text-decoration:none;font-size:1.35rem}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links a,button{border:1px solid rgba(240,196,58,.45);border-radius:999px;padding:8px 14px;text-decoration:none;font-weight:800;background:transparent;color:var(--cream);cursor:pointer}
+.links a:hover,button:hover{border-color:var(--gold)}
+main{width:min(1500px,100%);margin:auto;padding:22px clamp(10px,2vw,28px) 30px}
+.heading{text-align:center}
+.kicker{letter-spacing:.3em;color:var(--blue);font-size:.75rem;font-weight:800}
+h1{font:clamp(2.1rem,5vw,4.3rem)/.95 Anton,Impact,sans-serif;color:var(--gold);margin:8px 0}
+.sub{color:#c6d4e7;margin:8px auto 18px;max-width:760px}
+.toolbar{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;margin:14px 0}
+.toolbar button{min-width:46px;background:#17365d}
+.toolbar button.key{font:1.35rem Anton,Impact,sans-serif;color:var(--gold);min-width:48px}
+.toolbar button.active{background:var(--gold);color:var(--navy);border-color:var(--gold);box-shadow:0 0 18px #f0c43a88}
+#status{min-height:1.5em;text-align:center;color:var(--gold);font-weight:800;letter-spacing:.08em}
+.chart-shell{background:radial-gradient(ellipse at center,#102b4c 0%,#091a30 68%,#071422 100%);border:1px solid rgba(158,196,255,.22);border-radius:20px;padding:clamp(6px,1.4vw,18px);box-shadow:0 18px 55px #0007;overflow:hidden}
+svg{display:block;width:100%;height:auto;max-height:70vh;min-height:340px}
+.team-label{font:800 22px "Source Sans 3",sans-serif;fill:var(--cream);text-anchor:middle}
+.vs{font:800 15px "Source Sans 3",sans-serif;fill:#5cc58a;text-anchor:middle}
+.winner{font:800 20px "Source Sans 3",sans-serif;fill:#fff;text-anchor:middle}
+.champion{font:800 25px "Source Sans 3",sans-serif;fill:#ff75ad;text-anchor:middle;letter-spacing:2px}
+.jackpot{font:800 25px "Source Sans 3",sans-serif;fill:#f05b63;text-anchor:middle}
+.bracket-line{fill:none;stroke:var(--copper);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.92;transition:stroke .15s,filter .15s,opacity .15s}
+.bracket-line.active{stroke:#ffe36b;stroke-width:8;opacity:1;filter:drop-shadow(0 0 7px #ffd54a) drop-shadow(0 0 17px #ff9d35);animation:pulse .72s ease-in-out infinite alternate}
+.label-active{filter:drop-shadow(0 0 8px #ffd54a)}
+@keyframes pulse{from{opacity:.72}to{opacity:1}}
+.legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;color:#aebfd5;font-size:.9rem;margin-top:14px}
+.legend b{color:var(--gold)}
+.hint{text-align:center;color:#9eb1c9;font-size:.88rem;margin:12px 0 0}
+@media(max-width:700px){.nav{align-items:flex-start;flex-direction:column}svg{min-height:250px}.team-label{font-size:25px}.winner{font-size:23px}.champion,.jackpot{font-size:28px}.bracket-line{stroke-width:7}.bracket-line.active{stroke-width:11}.sub{font-size:.95rem}}
+@media(prefers-reduced-motion:reduce){.bracket-line.active{animation:none}}
+</style>
+</head>
+<body>
+<header class="nav">
+<a class="brand" href="index.html">FAMILY FEUD</a>
+<nav class="links"><a href="index.html">Home</a><a href="board.html">Game Board</a><a href="jackpot.html">Jackpot</a></nav>
+</header>
+<main>
+  <div class="heading">
+    <div class="kicker">HOST PRESENTATION MODE</div>
+    <h1>TOURNAMENT BRACKET</h1>
+    <p class="sub">Walk everyone through the tournament. Press keys 1–7 to light up each stage of the bracket, or use the controls below.</p>
+  </div>
+  <div class="toolbar" aria-label="Bracket presentation controls">
+    <button class="key" data-step="1">1</button><button class="key" data-step="2">2</button>
+    <button class="key" data-step="3">3</button><button class="key" data-step="4">4</button>
+    <button class="key" data-step="5">5</button><button class="key" data-step="6">6</button>
+    <button class="key" data-step="7">7</button>
+    <button id="reset" title="Clear highlights">Reset</button>
+    <button id="fullscreen">Full screen</button>
+  </div>
+  <div id="status" aria-live="polite">READY — PRESS 1 TO INTRODUCE THE FIRST MATCHUPS</div>
+  <section class="chart-shell" aria-label="Eight-team tournament bracket">
+  <svg id="bracket" viewBox="0 0 1400 720" role="img" aria-labelledby="chartTitle chartDesc">
+    <title id="chartTitle">Eight-team tournament bracket</title>
+    <desc id="chartDesc">Four opening matchups lead to two semi-final matchups, then a championship and the Jackpot Round.</desc>
+    <g id="round1">
+      <path class="bracket-line" d="M85 105 V230 H265 V105"/>
+      <path class="bracket-line" d="M425 105 V230 H605 V105"/>
+      <path class="bracket-line" d="M795 105 V230 H975 V105"/>
+      <path class="bracket-line" d="M1135 105 V230 H1315 V105"/>
+      <text class="team-label" x="85" y="65">TEAM 1</text><text class="vs" x="175" y="65">VS</text><text class="team-label" x="265" y="65">TEAM 2</text>
+      <text class="team-label" x="425" y="65">TEAM 3</text><text class="vs" x="515" y="65">VS</text><text class="team-label" x="605" y="65">TEAM 4</text>
+      <text class="team-label" x="795" y="65">TEAM 5</text><text class="vs" x="885" y="65">VS</text><text class="team-label" x="975" y="65">TEAM 6</text>
+      <text class="team-label" x="1135" y="65">TEAM 7</text><text class="vs" x="1225" y="65">VS</text><text class="team-label" x="1315" y="65">TEAM 8</text>
+      <text class="winner" x="175" y="265">WINNER</text><text class="winner" x="515" y="265">WINNER</text>
+      <text class="winner" x="885" y="265">WINNER</text><text class="winner" x="1225" y="265">WINNER</text>
+    </g>
+    <g id="round2">
+      <path class="bracket-line" d="M175 300 V390 H515 V300"/>
+      <path class="bracket-line" d="M885 300 V390 H1225 V300"/>
+      <text class="winner" x="345" y="425">WINNER</text><text class="winner" x="1055" y="425">WINNER</text>
+    </g>
+    <g id="championStage">
+      <path class="bracket-line" d="M345 465 V555 H1055 V465"/>
+      <text class="champion" x="700" y="600">CHAMPION</text>
+    </g>
+    <g id="jackpotStage">
+      <path class="bracket-line" d="M700 625 V675"/>
+      <text class="jackpot" x="700" y="710">JACKPOT ROUND</text>
+    </g>
+  </svg>
+  </section>
+  <div class="legend"><span><b>1–4</b> Opening matches</span><span><b>5</b> Semi-finals</span><span><b>6</b> Championship</span><span><b>7</b> Jackpot Round</span></div>
+  <p class="hint">Keyboard: 1–4 highlight each opening matchup · 5 highlights both semi-final brackets · 6 highlights the championship · 7 highlights the Jackpot Round · 0 resets.</p>
+</main>
+<script>
+(() => {
+  const stages = {
+    1: { groups: ["round1"], match: 0, message: "MATCH 1 — TEAM 1 VS TEAM 2" },
+    2: { groups: ["round1"], match: 1, message: "MATCH 2 — TEAM 3 VS TEAM 4" },
+    3: { groups: ["round1"], match: 2, message: "MATCH 3 — TEAM 5 VS TEAM 6" },
+    4: { groups: ["round1"], match: 3, message: "MATCH 4 — TEAM 7 VS TEAM 8" },
+    5: { groups: ["round2"], message: "SEMI-FINALS — THE FOUR MATCH WINNERS COMPETE" },
+    6: { groups: ["championStage"], message: "CHAMPIONSHIP — THE FINAL TWO TEAMS FACE OFF" },
+    7: { groups: ["jackpotStage"], message: "JACKPOT ROUND — THE CHAMPION ADVANCES!" }
+  };
+  const buttons = [...document.querySelectorAll("[data-step]")];
+  const status = document.querySelector("#status");
+  let timers = [];
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  function reset() {
+    clearTimers();
+    document.querySelectorAll(".bracket-line").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".team-label,.winner,.champion,.jackpot").forEach(el => el.classList.remove("label-active"));
+    buttons.forEach(el => el.classList.remove("active"));
+    status.textContent = "READY — PRESS 1 TO INTRODUCE THE FIRST MATCHUPS";
+  }
+  function showStep(n) {
+    const step = stages[n];
+    if (!step) return;
+    reset();
+    buttons.find(el => Number(el.dataset.step) === n)?.classList.add("active");
+    status.textContent = step.message;
+    let targets = [];
+    if (n <= 4) {
+      const group = document.querySelector("#round1");
+      const paths = [...group.querySelectorAll(".bracket-line")];
+      targets = [paths[n - 1]];
+      const labels = [...group.querySelectorAll(".team-label,.vs,.winner")];
+      const first = (n - 1) * 3;
+      labels.slice(first, first + 3).forEach(el => el.classList.add("label-active"));
+      [...group.querySelectorAll(".winner")].slice(n - 1, n).forEach(el => el.classList.add("label-active"));
+    } else {
+      step.groups.forEach(id => {
+        const group = document.getElementById(id);
+        if (group) {
+          targets.push(...group.querySelectorAll(".bracket-line"));
+          group.querySelectorAll("text").forEach(el => el.classList.add("label-active"));
+        }
+      });
+    }
+    targets.forEach(el => el.classList.add("active"));
+    for (let i = 1; i <= 5; i++) timers.push(setTimeout(() => {
+      targets.forEach(el => el.classList.toggle("active"));
+    }, i * 650));
+    timers.push(setTimeout(() => targets.forEach(el => el.classList.add("active")), 3900));
+  }
+  buttons.forEach(el => el.addEventListener("click", () => showStep(Number(el.dataset.step))));
+  document.querySelector("#reset").addEventListener("click", reset);
+  document.querySelector("#fullscreen").addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch { status.textContent = "FULL-SCREEN MODE IS NOT AVAILABLE IN THIS BROWSER."; }
+  });
+  window.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest("input,textarea,select,button")) return;
+    if (event.key >= "1" && event.key <= "7") showStep(Number(event.key));
+    if (event.key === "0" || event.key === "Escape") reset();
+  });
+})();
+</script>
+</body>
+</html>
