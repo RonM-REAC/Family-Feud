@@ -160,7 +160,7 @@ svg{display:block;width:100%;height:auto;max-height:70vh;min-height:340px}
   });
   window.addEventListener("keydown", event => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.target.closest("input,textarea,select,button")) return;
+    if (event.target.closest("input,textarea,select")) return;
     if (event.key >= "1" && event.key <= "7") showStep(Number(event.key));
     if (event.key === "0" || event.key === "Escape") reset();
   });
