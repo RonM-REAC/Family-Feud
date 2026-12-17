@@ -8,7 +8,7 @@
 .topnav .links a.active{background:var(--gold);color:#161d2b;border-color:var(--gold)}
 .jp-sound{border:0;border-radius:999px;padding:10px 16px;background:#ffcf4a;color:#161d2b;font-weight:900;cursor:pointer}.jp-sound.on{background:#1f8f4e;color:white}
 /* TV board: keep timer, question, 5 answers and scores on one screen. */
-.jp-board{min-height:calc(100vh - 60px);padding-top:1.2vh;padding-bottom:.6vh;gap:1.2vh}
+.jp-board{min-height:calc(100vh - 66px);padding-top:1.2vh;padding-bottom:.6vh;gap:1.2vh}
 .jp-board .jp-brand{font-size:clamp(20px,4vh,42px)}
 .jp-board .jp-question{padding:1.6vh 20px;font-size:clamp(20px,4.2vh,48px)}
 .jp-board .jp-answers{gap:.8vh}
@@ -19,3 +19,7 @@
 .jp-board .jp-score{padding:.4vh 10px}
 .jp-board .jp-score strong{font-size:clamp(20px,3.8vh,42px)}
 .jp-board .jp-status{padding:0}
+
+/* Family Feud logo in place of the text brand. */
+.topnav .brand{line-height:0}.topnav .brand img{display:block;height:38px;width:auto}
+.jp-brand img{display:block;height:clamp(44px,7vh,90px);width:auto}
