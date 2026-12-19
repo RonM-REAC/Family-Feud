@@ -9,6 +9,32 @@ let state = null;
 let primed = false;
 let shown = [];
 
+/* Clock sync. The admin stamps timerStartedAt with ITS clock and this board reads it against ITS OWN clock,
+   so a device whose clock is N seconds off showed the timer N seconds early or late (e.g. 8 instead of 25).
+   Each page now measures its offset from the Supabase server clock and uses now() instead of Date.now(). */
+let clockOffset = 0;
+const now = () => Date.now() + clockOffset;
+
+async function syncClock() {
+  const samples = [];
+  try {
+    for (let i = 0; i < 5; i++) {
+      const t0 = Date.now();
+      const { data, error } = await JP.rpc("server_now_ms");
+      const t1 = Date.now();
+      if (error || data === null || data === undefined) break;
+      samples.push({ rtt: t1 - t0, offset: Number(data) - (t0 + t1) / 2 });
+    }
+  } catch (e) { /* fall through to the warning below */ }
+  if (!samples.length) {
+    console.warn("Clock sync unavailable: run supabase-jackpot-clock.sql in Supabase.");
+    return false;
+  }
+  samples.sort((a, b) => a.rtt - b.rtt);
+  clockOffset = samples[0].offset;
+  return true;
+}
+
 const soundBase = location.pathname.includes("/survey-showdown-site/") ? "../sounds/" : "sounds/";
 const clips = {
   correct: new Audio(new URL(soundBase + "correctanswer.mp3", location.href).href),
@@ -86,7 +112,7 @@ function syncTimerSound() {
     clips.timesup.pause();
     if (soundReady && clips.timer.paused) {
       /* Resume where the clock is, so Stop/Start does not restart the track. */
-      const sinceStart = (Date.now() - state.timerStartedAt) / 1000;
+      const sinceStart = (now() - state.timerStartedAt) / 1000;
       clips.timer.currentTime = Math.max(0, ROUND_SECONDS - state.timerSeconds + sinceStart);
       clips.timer.play().catch(() => {
         soundReady = false;
@@ -168,8 +194,11 @@ function render() {
 
 function remaining() {
   if (!state) return 25;
-  if (!state.timerRunning || !state.timerStartedAt) return state.timerSeconds ?? 25;
-  return Math.max(0, Math.ceil((state.timerSeconds * 1000 - (Date.now() - state.timerStartedAt)) / 1000));
+  const total = state.timerSeconds ?? 25;
+  if (!state.timerRunning || !state.timerStartedAt) return total;
+  const left = Math.ceil((total * 1000 - (now() - state.timerStartedAt)) / 1000);
+  /* Never show more than the time that was set, even if this device's clock is behind. */
+  return Math.min(total, Math.max(0, left));
 }
 
 async function load() {
@@ -198,6 +227,8 @@ JP.channel("jackpot-board-live").on("postgres_changes", { event: "*", schema: "p
 }).subscribe();
 
 load();
+syncClock().then(() => render());
+setInterval(() => { syncClock().then(() => render()); }, 300000);
 setInterval(() => {
   if (state?.timerRunning) {
     const n = remaining();

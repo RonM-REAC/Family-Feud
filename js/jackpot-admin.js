@@ -8,6 +8,31 @@ const $ = (id) => document.getElementById(id);
 let state = null;
 let saveBusy = false;
 
+/* Clock sync. Start stamps timerStartedAt, and the board reads it against its own clock, so any device whose
+   clock is off showed the wrong time. Both pages now measure their offset from the Supabase server clock. */
+let clockOffset = 0;
+const now = () => Date.now() + clockOffset;
+
+async function syncClock() {
+  const samples = [];
+  try {
+    for (let i = 0; i < 5; i++) {
+      const t0 = Date.now();
+      const { data, error } = await JP.rpc("server_now_ms");
+      const t1 = Date.now();
+      if (error || data === null || data === undefined) break;
+      samples.push({ rtt: t1 - t0, offset: Number(data) - (t0 + t1) / 2 });
+    }
+  } catch (e) { /* fall through to the warning below */ }
+  if (!samples.length) {
+    console.warn("Clock sync unavailable: run supabase-jackpot-clock.sql in Supabase.");
+    return false;
+  }
+  samples.sort((a, b) => a.rtt - b.rtt);
+  clockOffset = samples[0].offset;
+  return true;
+}
+
 function base() {
   return {
     questions: [{
@@ -34,7 +59,8 @@ function q() {
 
 function remaining() {
   if (!state || !state.timerRunning || !state.timerStartedAt) return state?.timerSeconds ?? ROUND_SECONDS;
-  return Math.max(0, Math.ceil((state.timerSeconds * 1000 - (Date.now() - state.timerStartedAt)) / 1000));
+  const left = Math.ceil((state.timerSeconds * 1000 - (now() - state.timerStartedAt)) / 1000);
+  return Math.min(state.timerSeconds, Math.max(0, left));
 }
 
 function resetClock() {
@@ -173,6 +199,7 @@ function render() {
 }
 
 async function init() {
+  const synced = await syncClock();
   const { data, error } = await JP.from("jackpot_state").select("state").eq("id", "main").maybeSingle();
   if (error) {
     $("adminStatus").textContent = "Supabase connection error. Verify URL/key and run SQL.";
@@ -181,7 +208,9 @@ async function init() {
   state = data?.state || base();
   if (!data) await JP.from("jackpot_state").insert({ id: "main", state });
   render();
-  $("adminStatus").textContent = "Connected. Shared game is live.";
+  $("adminStatus").textContent = synced
+    ? "Connected. Shared game is live."
+    : "Connected, but clock sync is off. Run supabase-jackpot-clock.sql so the timer matches on every device.";
 }
 
 JP.channel("jackpot-admin-live").on("postgres_changes", { event: "*", schema: "public", table: "jackpot_state", filter: "id=eq.main" }, (payload) => {
@@ -193,7 +222,7 @@ JP.channel("jackpot-admin-live").on("postgres_changes", { event: "*", schema: "p
 
 $("startTimer").onclick = () => {
   if (remaining() <= 0) state.timerSeconds = ROUND_SECONDS;
-  state.timerStartedAt = Date.now();
+  state.timerStartedAt = now();
   state.timerRunning = true;
   save();
 };
@@ -284,6 +313,7 @@ $("clearEditor").onclick = () => {
 };
 
 init();
+setInterval(syncClock, 300000);
 setInterval(() => {
   if (state?.timerRunning && remaining() <= 0) {
     state.timerSeconds = 0;
