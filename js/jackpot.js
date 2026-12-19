@@ -80,6 +80,20 @@ function playClip(name) {
 function enableSound() {
   if (soundReady || unlocking) return;
   unlocking = true;
+  /* Some browsers (iPhone/iPad Safari, TV and tablet browsers) only let an <audio> element play from code later
+     if that same element was started during a tap first. Warm up the other clips here too, silently, so the
+     timer and time's-up sounds are allowed to play when the clock changes. */
+  [clips.wrong, clips.timer, clips.timesup].forEach((other) => {
+    other.muted = true;
+    const settle = () => {
+      other.pause();
+      other.currentTime = 0;
+      other.muted = false;
+    };
+    const warm = other.play();
+    if (warm && warm.then) warm.then(settle, settle);
+    else settle();
+  });
   const clip = clips.correct;
   clip.muted = true;
   const started = clip.play();
